@@ -1,0 +1,53 @@
+{
+  "observedAt": "2026-11-26T13:44:38.506Z",
+  "gateway": "http://127.0.0.1:51085",
+  "results": [
+    {
+      "test": "Gateway reverse proxies REST and protects private forwarding",
+      "status": "PASS",
+      "clientPath": "/products/1",
+      "instance": "http://127.0.0.1:51078"
+    },
+    {
+      "test": "Catalog relocates with the same gateway, client URL and routing rule",
+      "status": "PASS",
+      "clientPath": "/products/1",
+      "before": "http://127.0.0.1:51078",
+      "after": "http://127.0.0.1:51087",
+      "outcome": 200
+    },
+    {
+      "test": "Round-robin uses two instances and stale replicas expire",
+      "status": "PASS",
+      "sequence": [
+        "catalog-b",
+        "catalog-a",
+        "catalog-b",
+        "catalog-a"
+      ],
+      "afterExpiration": "catalog-a"
+    },
+    {
+      "test": "Orders uses relocated Catalog and preserves gRPC, RabbitMQ and Kafka flows",
+      "status": "PASS",
+      "checkout": "PENDING_PAYMENT",
+      "payment": "SUCCESS",
+      "shipment": "PREPARING",
+      "events": [
+        "order.created",
+        "payment.captured",
+        "shipment.prepared"
+      ]
+    },
+    {
+      "test": "Analytics allows desktop reports, denies mobile, and records incoming requests",
+      "status": "PASS",
+      "desktopStatus": 200,
+      "mobileStatus": 403,
+      "loggedPaths": [
+        "/api/orders",
+        "/api/analytics/summary"
+      ]
+    }
+  ]
+}

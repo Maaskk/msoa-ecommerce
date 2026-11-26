@@ -7,16 +7,33 @@ assert(/^[A-Za-z0-9_.-]{1,100}$/.test(groupId), "Invalid analytics group", 500);
 const db = database("analytics-" + groupId);
 db.exec("CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, type TEXT NOT NULL, payload TEXT NOT NULL)");
 const insert = db.prepare("INSERT OR IGNORE INTO events VALUES (?, ?, ?)");
+db.exec("CREATE TABLE IF NOT EXISTS gateway_requests (id TEXT PRIMARY KEY, payload TEXT NOT NULL)");
+const saveRequest = db.prepare("INSERT OR IGNORE INTO gateway_requests VALUES (?, ?)");
+const recentRequests = db.prepare("SELECT payload FROM gateway_requests ORDER BY rowid DESC LIMIT ?");
+function limitParam(url) {
+  const limit = Number(url.searchParams.get("limit") || 100);
+  assert(Number.isInteger(limit) && limit >= 1 && limit <= 500, "limit must be between 1 and 500");
+  return limit;
+}
 
-serve("analytics", (req, url) => {
+serve("analytics", (req, url, body) => {
   requireInternal(req);
+  if (req.method === "POST" && url.pathname === "/internal/analytics/requests") {
+    const { id, at, method, path, status, deviceType, durationMs } = body;
+    assert(typeof id === "string" && typeof at === "string" && typeof method === "string" &&
+      typeof path === "string" && Number.isInteger(status) && Number.isInteger(durationMs) &&
+      ["desktop", "mobile", "unknown"].includes(deviceType), "Invalid gateway request log");
+    saveRequest.run(id, JSON.stringify({ id, at, method, path, status, deviceType, durationMs }));
+    return { recorded: true };
+  }
+  if (req.method === "GET" && url.pathname === "/api/analytics/requests") {
+    return recentRequests.all(limitParam(url)).map((row) => JSON.parse(row.payload));
+  }
   if (req.method === "GET" && url.pathname === "/api/analytics/summary") {
     return { groupId, counts: db.prepare("SELECT type, COUNT(*) AS count FROM events GROUP BY type ORDER BY type").all() };
   }
   if (req.method === "GET" && url.pathname === "/api/analytics/events") {
-    const limit = Number(url.searchParams.get("limit") || 100);
-    assert(Number.isInteger(limit) && limit >= 1 && limit <= 500, "limit must be between 1 and 500");
-    return db.prepare("SELECT payload FROM events ORDER BY rowid DESC LIMIT ?").all(limit)
+    return db.prepare("SELECT payload FROM events ORDER BY rowid DESC LIMIT ?").all(limitParam(url))
       .map((row) => JSON.parse(row.payload));
   }
   fail(404, "Not found");

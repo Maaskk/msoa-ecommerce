@@ -51,6 +51,17 @@ async function req(
   assert.equal(r.status, expected, JSON.stringify(v));
   return v;
 }
+async function waitForHealth(name) {
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try {
+      await req(name, "/health");
+      return;
+    } catch (error) {
+      if (attempt === 59) throw new Error(`Service ${name} did not become ready\n${logs}`, { cause: error });
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
 async function test(name, fn) {
   const start = Date.now();
   await fn();
@@ -70,15 +81,7 @@ const customer = {
   stock = async (p) => (await req("inventory", "/api/inventory/" + p)).stock;
 try {
   for (const n of names) start(n);
-  for (let i = 0; i < 60; i++) {
-    try {
-      await Promise.all(names.map((n) => req(n, "/health")));
-      break;
-    } catch {
-      await new Promise((r) => setTimeout(r, 100));
-      if (i === 59) throw Error(logs);
-    }
-  }
+  await Promise.all(names.map(waitForHealth));
   await test("Six independent services respond to health", () =>
     Promise.all(names.map((n) => req(n, "/health"))));
   await test("Register returns public user; duplicate email rejected", async () => {
@@ -372,7 +375,7 @@ try {
     old.kill("SIGTERM");
     await once(old, "exit");
     start("orders");
-    await new Promise((r) => setTimeout(r, 400));
+    await waitForHealth("orders");
     assert.equal(
       (await req("orders", "/api/orders/" + shippingOrder.id)).status,
       "DELIVERED",

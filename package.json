@@ -13,7 +13,9 @@
     "test:api": "node scripts/test-api.mjs",
     "validate:contracts": "node scripts/validate-contracts.mjs",
     "start:lab4": "node scripts/start.mjs --lab4 --backend-only",
-    "test:lab4": "node tests/lab4.mjs"
+    "test:lab4": "node tests/lab4.mjs",
+    "start:lab5": "node scripts/start.mjs --lab5 --backend-only",
+    "test:lab5": "node tests/lab5.mjs"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.0.0",
@@ -25,6 +27,7 @@
     "@grpc/grpc-js": "^1.14.7",
     "@grpc/proto-loader": "^0.8.1",
     "amqplib": "^2.4.2",
+    "express": "^5.3.0",
     "kafkajs": "^2.2.4"
   }
 }
