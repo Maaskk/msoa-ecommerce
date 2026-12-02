@@ -14,6 +14,19 @@ With fixed addresses in gateway rules, moving a service breaks routing until the
 
 The gateway rotates among registered instances of the same service. Gracefully stopped instances deregister immediately. A crashed instance disappears when its lease expires, so a request can fail during that interval. The demo uses an in-memory registry and a single gateway. For production, both would need redundancy, and replicated stateful services would need a shared or replicated data store.
 
+## Project team
+
+| Member | E-commerce service |
+| --- | --- |
+| Ossama Ashad | Orders |
+| Hamza Elhaddaji | Auth |
+| Israa Sekkat | Catalog |
+| Mouhcine Ayar | Inventory |
+| Rahil Msouhli | Payments |
+| Mohamed Amine Karany | Shipping |
+
+The service ownership follows the [LAB2 architecture](docs/LAB2_Architecture.md). See [LAB4 team responsibilities](#team-responsibilities-and-demo) for the communication demos.
+
 ## Run LAB5 locally
 
 Requires Node.js 24+, npm, and Docker Compose. If RabbitMQ and Kafka for LAB4 are already running, reuse them.
