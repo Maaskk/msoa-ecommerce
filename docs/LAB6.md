@@ -73,4 +73,4 @@ docker compose images
 node tests/lab6.mjs
 ```
 
-For a 60-second demonstration, open the storefront at <http://127.0.0.1:5173>, show Orders and Inventory as separate images, then use the console and [recorded checks](../evidence/lab6-verification.json) to explain relocation, gRPC checkout, RabbitMQ queueing and Kafka events. If the host ports are busy, set `MSOA_UI_PORT` or `MSOA_GATEWAY_PORT` in `.env` before starting.
+For a 60-second demonstration, open the storefront at <http://127.0.0.1:5173>, show Orders and Inventory as separate images, then use the [browser capture](../evidence/lab6-storefront.png) and [recorded checks](../evidence/lab6-verification.json) to explain relocation, gRPC checkout, RabbitMQ queueing and Kafka events. If the host ports are busy, set `MSOA_UI_PORT` or `MSOA_GATEWAY_PORT` in `.env` before starting.
