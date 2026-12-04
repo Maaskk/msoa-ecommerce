@@ -1,0 +1,195 @@
+name: msoa-lab6
+
+x-service: &service
+  init: true
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+process.env.PORT+'/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
+
+x-service-env: &service-env
+  LAB4: "1"
+  REGISTRY_URL: http://registry:8079
+  GATEWAY_INTERNAL_URL: http://gateway:8080
+  INTERNAL_KEY: &internal-key ${MSOA_INTERNAL_KEY:?Set MSOA_INTERNAL_KEY in .env}
+  KAFKA_BROKERS: kafka:9092
+  RABBITMQ_URL: amqp://msoa:${MSOA_RABBITMQ_PASSWORD:?Set MSOA_RABBITMQ_PASSWORD in .env}@rabbitmq:5672
+
+x-healthy: &healthy
+  condition: service_healthy
+
+services:
+  frontend:
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}frontend:${MSOA_IMAGE_TAG:-lab6-v1}
+    ports: ["127.0.0.1:${MSOA_UI_PORT:-5173}:80"]
+    restart: unless-stopped
+    depends_on:
+      gateway: *healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  gateway:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}gateway:${MSOA_IMAGE_TAG:-lab6-v1}
+    ports: ["127.0.0.1:${MSOA_GATEWAY_PORT:-8080}:8080"]
+    environment:
+      PORT: "8080"
+      GATEWAY_PORT: "8080"
+      REGISTRY_URL: http://registry:8079
+      INTERNAL_KEY: *internal-key
+    depends_on:
+      registry: *healthy
+
+  registry:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}registry:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      PORT: "8079"
+      REGISTRY_PORT: "8079"
+      INTERNAL_KEY: *internal-key
+
+  auth:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}auth:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8081"
+      ADVERTISE_HOST: auth
+    volumes: ["auth-data:/data"]
+    depends_on:
+      registry: *healthy
+
+  catalog:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}catalog:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "${MSOA_CATALOG_PORT:-8082}"
+      ADVERTISE_HOST: catalog
+    volumes: ["catalog-data:/data"]
+    depends_on:
+      registry: *healthy
+
+  inventory:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}inventory:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8083"
+      ADVERTISE_HOST: inventory
+      INVENTORY_GRPC_ADDRESS: "0.0.0.0:50051"
+    volumes: ["inventory-data:/data"]
+    depends_on:
+      registry: *healthy
+
+  orders:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}orders:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8084"
+      ADVERTISE_HOST: orders
+      INVENTORY_GRPC_ADDRESS: inventory:50051
+    volumes: ["orders-data:/data"]
+    depends_on:
+      registry: *healthy
+      inventory: *healthy
+      kafka: *healthy
+
+  payments:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}payments:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8085"
+      ADVERTISE_HOST: payments
+    volumes: ["payments-data:/data"]
+    depends_on:
+      registry: *healthy
+      kafka: *healthy
+      rabbitmq: *healthy
+
+  shipping:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}shipping:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8086"
+      ADVERTISE_HOST: shipping
+    volumes: ["shipping-data:/data"]
+    depends_on:
+      registry: *healthy
+      kafka: *healthy
+      rabbitmq: *healthy
+
+  analytics:
+    <<: *service
+    image: ${MSOA_IMAGE_PREFIX:-ghcr.io/maaskk/msoa-}analytics:${MSOA_IMAGE_TAG:-lab6-v1}
+    environment:
+      <<: *service-env
+      PORT: "8087"
+      ADVERTISE_HOST: analytics
+    volumes: ["analytics-data:/data"]
+    depends_on:
+      registry: *healthy
+      kafka: *healthy
+
+  kafka:
+    image: apache/kafka:4.0.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx512m"
+    volumes: ["kafka-data:/var/lib/kafka/data"]
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "true > /dev/tcp/127.0.0.1/9092"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4.1-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: msoa
+      RABBITMQ_DEFAULT_PASS: ${MSOA_RABBITMQ_PASSWORD:?Set MSOA_RABBITMQ_PASSWORD in .env}
+      RABBITMQ_NODENAME: rabbit@rabbitmq
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 40s
+
+volumes:
+  auth-data:
+  catalog-data:
+  inventory-data:
+  orders-data:
+  payments-data:
+  shipping-data:
+  analytics-data:
+  kafka-data:
+  rabbitmq-data:

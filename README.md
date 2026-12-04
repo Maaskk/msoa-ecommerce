@@ -1,4 +1,31 @@
-# LAB5 · Gateway and Service Discovery
+# E-commerce microservices · LAB2 to LAB6
+
+One repository for the six independently deployed business services, their REST contracts, gRPC, RabbitMQ and Kafka communication, server-side service discovery and the Docker deployment.
+
+## LAB6 · Run the containerized platform
+
+- [Containerization answers and demo](docs/LAB6.md)
+- [Deployment with published images](compose.yaml)
+- [Build from this repository](compose.build.yaml)
+- [Docker integration checks](tests/lab6.mjs)
+
+Set up the two local secrets as shown in the [LAB6 guide](docs/LAB6.md#1013--registry-deployment-and-validation). Then start the stack from images or build each one locally.
+
+```sh
+docker compose up -d --pull missing --wait
+```
+
+```sh
+docker compose -f compose.yaml -f compose.build.yaml up -d --build --wait
+```
+
+Open the [storefront](http://127.0.0.1:5173). The sample login is `demo@msoa.shop` / `demo123`. The [gateway health endpoint](http://127.0.0.1:8080/health) is available independently.
+
+The original [LAB2 team packages](history/lab2) and [standalone Orders service](history/standalone-orders) are included with their Git histories. The active implementation is under [backend](backend), [frontend](frontend) and [contracts](contracts). LAB3, LAB4 and LAB5 changes remain in the main history.
+
+---
+
+## LAB5 · Gateway and Service Discovery
 
 The frontend sends REST requests to one Node.js/Express gateway. The gateway maps each path to a logical service name, asks the registry for active instances, and forwards the request. The six business services and Analytics run as separate processes.
 

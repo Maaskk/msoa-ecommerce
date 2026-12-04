@@ -1,0 +1,21 @@
+services:
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+  gateway:
+    build: { context: ., dockerfile: backend/infrastructure/gateway.Dockerfile }
+  registry:
+    build: { context: ., dockerfile: backend/infrastructure/registry.Dockerfile }
+  auth:
+    build: { context: ., dockerfile: backend/services/auth/Dockerfile }
+  catalog:
+    build: { context: ., dockerfile: backend/services/catalog/Dockerfile }
+  inventory:
+    build: { context: ., dockerfile: backend/services/inventory/Dockerfile }
+  orders:
+    build: { context: ., dockerfile: backend/services/orders/Dockerfile }
+  payments:
+    build: { context: ., dockerfile: backend/services/payments/Dockerfile }
+  shipping:
+    build: { context: ., dockerfile: backend/services/shipping/Dockerfile }
+  analytics:
+    build: { context: ., dockerfile: backend/services/analytics/Dockerfile }
