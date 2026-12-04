@@ -1,0 +1,90 @@
+{
+  "observedAt": "2026-12-04T19:44:15.738Z",
+  "gateway": "http://127.0.0.1:8080",
+  "storefront": "http://127.0.0.1:5173",
+  "results": [
+    {
+      "test": "Independent application images and service discovery",
+      "result": "PASS",
+      "details": {
+        "images": 10,
+        "registrations": {
+          "auth": [
+            "http://auth:8081"
+          ],
+          "catalog": [
+            "http://catalog:8082"
+          ],
+          "inventory": [
+            "http://inventory:8083"
+          ],
+          "orders": [
+            "http://orders:8084"
+          ],
+          "payments": [
+            "http://payments:8085"
+          ],
+          "shipping": [
+            "http://shipping:8086"
+          ],
+          "analytics": [
+            "http://analytics:8087"
+          ]
+        }
+      }
+    },
+    {
+      "test": "Built storefront and v1/v2 REST via the container gateway",
+      "result": "PASS",
+      "details": {
+        "productId": 1,
+        "frontendAsset": "/assets/index-Bv66Mdvj.js"
+      }
+    },
+    {
+      "test": "Catalog relocation keeps the same gateway container and client URL",
+      "result": "PASS",
+      "details": {
+        "before": "http://catalog:8082",
+        "after": "http://catalog:8182",
+        "path": "/products/1"
+      }
+    },
+    {
+      "test": "Orders calls Inventory gRPC",
+      "result": "PASS",
+      "details": {
+        "excessiveQuantity": 409,
+        "order": "PENDING_PAYMENT"
+      }
+    },
+    {
+      "test": "RabbitMQ queues payment work while Shipping is stopped",
+      "result": "PASS",
+      "details": {
+        "shipment": "PREPARING"
+      }
+    },
+    {
+      "test": "Kafka projection and Analytics device controls",
+      "result": "PASS",
+      "details": {
+        "events": [
+          "order.created",
+          "payment.captured",
+          "shipment.prepared"
+        ],
+        "desktop": 200,
+        "mobile": 403
+      }
+    },
+    {
+      "test": "Orders SQLite volume survives container replacement",
+      "result": "PASS",
+      "details": {
+        "orderId": "75b787de-5ce2-4bd9-b686-f4f3e274ba39",
+        "status": "PAID"
+      }
+    }
+  ]
+}

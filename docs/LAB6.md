@@ -57,6 +57,8 @@ docker compose -f compose.yaml -f compose.build.yaml push orders
 docker pull "${MSOA_IMAGE_PREFIX}orders:lab6-v1"
 ```
 
+The ten images published to GHCR currently require package access. Teammates can also download the [LAB6 release](https://github.com/Maaskk/msoa-ecommerce/releases/tag/lab6-v1), load its Linux/amd64 archive using `docker load -i msoa-lab6-images-amd64.tar.gz`, and run the same Compose deployment. The release includes the Compose file and a SHA-256 checksum. Kafka and RabbitMQ are pulled from their upstream registries.
+
 A single common prefix covers one registry namespace. If each member publishes to a different Docker Hub account, set the six corresponding `image:` values to their actual full tags in a deployment override file. Each collaborator can retrieve their colleague’s image before deploying. A printed command does not substitute for a successful pull.
 
 Compose gives each service a DNS name on its network. `localhost` inside a container points to that container. Orders uses `inventory:50051`, Kafka clients use `kafka:9092`, and Payments and Shipping use `rabbitmq:5672`. HTTP services still advertise their locations to Registry and the Gateway still looks them up by logical name. Only Storefront and Gateway publish host ports, both on loopback. The Storefront proxies browser API requests to the Gateway so clients use the same origin.
